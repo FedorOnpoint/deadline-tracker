@@ -6,8 +6,20 @@ import { UserAvatar } from '../shared/ui/UserAvatar';
 import { UserSettings } from '../features/auth/UserSettings';
 import { api, ApiError } from '../shared/api/client';
 import type { User } from '../shared/types';
+import { HolidayDecorations } from '../shared/holiday/HolidayDecorations';
 
 export default function AuthenticatedApp() {
+  const [shuffleRevision, setShuffleRevision] = useState(0);
+
+  return (
+    <>
+      <HolidayDecorations shuffleRevision={shuffleRevision} />
+      <SessionApp onAuthenticated={() => setShuffleRevision((revision) => revision + 1)} />
+    </>
+  );
+}
+
+function SessionApp({ onAuthenticated }: { onAuthenticated: () => void }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -68,7 +80,15 @@ export default function AuthenticatedApp() {
         <button onClick={() => setAttempt((n) => n + 1)}>Повторить</button>
       </div>
     );
-  if (!user) return <Login onAuthenticated={setUser} />;
+  if (!user)
+    return (
+      <Login
+        onAuthenticated={(authenticated) => {
+          setUser(authenticated);
+          onAuthenticated();
+        }}
+      />
+    );
   const account = (
     <>
       <button
