@@ -1,0 +1,51 @@
+name: deadline-tracker
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: deadlines
+      POSTGRES_USER: deadlines
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U deadlines -d deadlines]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    logging: *logging
+
+  backend:
+    image: ghcr.io/fedoronpoint/deadline-tracker-backend:${IMAGE_TAG:?Set IMAGE_TAG}
+    environment:
+      DATABASE_URL: postgres://deadlines:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/deadlines?sslmode=disable
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:?Set ADMIN_INITIAL_PASSWORD}
+      MARIA_INITIAL_PASSWORD: ${MARIA_INITIAL_PASSWORD:?Set MARIA_INITIAL_PASSWORD}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      GOMEMLIMIT: 192MiB
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+
+  frontend:
+    image: ghcr.io/fedoronpoint/deadline-tracker-frontend:${IMAGE_TAG:?Set IMAGE_TAG}
+    ports:
+      - '80:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  postgres_data:
