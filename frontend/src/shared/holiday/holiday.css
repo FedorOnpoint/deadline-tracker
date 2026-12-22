@@ -384,7 +384,7 @@ button.holiday-sticker:hover:not(:disabled) {
   flex: 1;
   height: auto;
 }
-.holiday-scene[data-gathered] .holiday-sticker {
+.holiday-scene[data-gathered] .holiday-sticker:not([data-scattered]) {
   position: relative;
   display: block;
   inset: auto;

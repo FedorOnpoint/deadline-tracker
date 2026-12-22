@@ -101,7 +101,8 @@ export function animateHolidayStickers(scene: HTMLElement) {
       const distance = Math.hypot(dx, dy);
       const radius = Math.max(100, sticker.size * 1.4);
       const influence = Math.max(0, 1 - distance / radius);
-      const push = scene.dataset.gathered ? 0 : influence * influence * 25;
+      const inRow = scene.dataset.gathered && !sticker.element.dataset.scattered;
+      const push = inRow ? 0 : influence * influence * 25;
       sticker.targetOffsetX = (dx / Math.max(distance, 24)) * push;
       sticker.targetOffsetY = (dy / Math.max(distance, 24)) * push;
       sticker.targetX = Math.max(-1, Math.min(1, -dx / (sticker.size / 2))) * influence;
@@ -150,9 +151,7 @@ export function animateHolidayStickers(scene: HTMLElement) {
   function relocate(element: HTMLElement) {
     const sticker = stickers.find((entry) => entry.element === element);
     if (!sticker) return;
-    sticker.placement = scene.dataset.gathered
-      ? null
-      : randomizeStickerPlacement(element, elements);
+    sticker.placement = randomizeStickerPlacement(element, elements);
     resizeSticker(sticker);
     sticker.offsetX = sticker.offsetY = 0;
     sticker.velocityX = sticker.velocityY = 0;
@@ -253,11 +252,18 @@ export function animateHolidayStickers(scene: HTMLElement) {
   }
 
   function shuffle() {
-    if (!scene.dataset.gathered) rearrange();
+    if (!scene.dataset.gathered) {
+      rearrange();
+      return;
+    }
+    rearrange(() => {
+      delete scene.dataset.gathered;
+      for (const sticker of stickers) resizeSticker(sticker);
+    });
   }
 
   function gather() {
-    if (scene.dataset.gathered) return;
+    if (scene.dataset.gathered && !elements.some((element) => element.dataset.scattered)) return;
     rearrange(() => {
       scene.dataset.gathered = 'true';
       for (const element of elements) {
