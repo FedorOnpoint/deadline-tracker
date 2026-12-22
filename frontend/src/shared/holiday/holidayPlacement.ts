@@ -1,12 +1,12 @@
-export type StickerPlacement = { xRatio: number; yRatio: number };
+export type StickerPlacement = { xRatio: number; yRatio: number; manual?: boolean };
 
-function placementBounds(element: HTMLElement) {
+function placementBounds(element: HTMLElement, padding = 48) {
   const { width, height } = element.getBoundingClientRect();
   const availableX = Math.max(0, document.documentElement.clientWidth - width);
   const availableY = Math.max(0, window.innerHeight - height);
   // Leave room for the enlarged artwork, its tilt and pointer repulsion.
-  const paddingX = Math.min(48, availableX / 2);
-  const paddingY = Math.min(48, availableY / 2);
+  const paddingX = Math.min(padding, availableX / 2);
+  const paddingY = Math.min(padding, availableY / 2);
   return {
     width,
     height,
@@ -29,6 +29,7 @@ function placementPosition(
   const centerBottom = window.innerHeight * 0.75;
 
   if (
+    placement.manual ||
     left + bounds.width <= centerLeft ||
     left >= centerRight ||
     top + bounds.height <= centerTop ||
@@ -68,10 +69,24 @@ function placementPosition(
 
 export function applyStickerPlacement(element: HTMLElement, placement: StickerPlacement) {
   element.dataset.scattered = 'true';
-  const bounds = placementBounds(element);
+  const bounds = placementBounds(element, placement.manual ? 8 : 48);
   const { left, top } = placementPosition(bounds, placement);
   element.style.setProperty('--holiday-x', `${left}px`);
   element.style.setProperty('--holiday-y', `${top}px`);
+}
+
+export function moveStickerPlacement(element: HTMLElement, left: number, top: number) {
+  element.dataset.scattered = 'true';
+  const bounds = placementBounds(element, 8);
+  const ratio = (value: number, min: number, max: number) =>
+    max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
+  const placement: StickerPlacement = {
+    xRatio: ratio(left, bounds.minX, bounds.maxX),
+    yRatio: ratio(top, bounds.minY, bounds.maxY),
+    manual: true,
+  };
+  applyStickerPlacement(element, placement);
+  return placement;
 }
 
 export function randomizeStickerPlacement(element: HTMLElement, others: HTMLElement[]) {

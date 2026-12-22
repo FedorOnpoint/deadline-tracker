@@ -12,18 +12,24 @@ export function HolidaySnowfall() {
     let height = 0;
     let animationFrame = 0;
     let previousTime = 0;
+    let lightTheme = false;
     let flakes: { x: number; y: number; radius: number; phase: number; opacity: number }[] = [];
 
     const glow = document.createElement('canvas');
     glow.width = glow.height = 24;
     const glowContext = glow.getContext('2d');
     if (!glowContext) return;
-    const gradient = glowContext.createRadialGradient(12, 12, 0, 12, 12, 12);
-    gradient.addColorStop(0, '#ffffff');
-    gradient.addColorStop(0.35, '#e0f0ebdd');
-    gradient.addColorStop(1, '#d5e9e300');
-    glowContext.fillStyle = gradient;
-    glowContext.fillRect(0, 0, 24, 24);
+
+    function updateAppearance() {
+      lightTheme = document.documentElement.dataset.theme === 'light';
+      const gradient = glowContext!.createRadialGradient(12, 12, 0, 12, 12, 12);
+      gradient.addColorStop(0, lightTheme ? '#638aa3' : '#ffffff');
+      gradient.addColorStop(0.35, lightTheme ? '#8fb4cadd' : '#e0f0ebdd');
+      gradient.addColorStop(1, lightTheme ? '#8fb4ca00' : '#d5e9e300');
+      glowContext!.clearRect(0, 0, 24, 24);
+      glowContext!.fillStyle = gradient;
+      glowContext!.fillRect(0, 0, 24, 24);
+    }
 
     function resize() {
       width = document.documentElement.clientWidth;
@@ -56,7 +62,7 @@ export function HolidaySnowfall() {
         }
         const x = flake.x + Math.sin(now / 6000 + flake.phase) * (8 + flake.radius * 5);
         const size = flake.radius * 4;
-        context!.globalAlpha = flake.opacity;
+        context!.globalAlpha = flake.opacity + (lightTheme ? 0.15 : 0);
         context!.drawImage(glow, x - size / 2, flake.y - size / 2, size, size);
       }
       animationFrame = requestAnimationFrame(frame);
@@ -71,6 +77,12 @@ export function HolidaySnowfall() {
       }
     }
 
+    updateAppearance();
+    const themeObserver = new MutationObserver(updateAppearance);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
     resize();
     updatePlayback();
     window.addEventListener('resize', resize, { passive: true });
@@ -78,6 +90,7 @@ export function HolidaySnowfall() {
     reducedMotion.addEventListener('change', updatePlayback);
     return () => {
       cancelAnimationFrame(animationFrame);
+      themeObserver.disconnect();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', updatePlayback);
       reducedMotion.removeEventListener('change', updatePlayback);

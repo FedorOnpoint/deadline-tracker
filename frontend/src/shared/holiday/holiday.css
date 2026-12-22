@@ -35,11 +35,16 @@
   text-align: center;
   pointer-events: none;
 }
-.holiday-collect {
+.holiday-controls {
   position: absolute;
   top: 10px;
   right: 16px;
   z-index: 2;
+  display: flex;
+  gap: 8px;
+}
+.holiday-collect,
+.holiday-effect-select {
   min-height: 32px;
   padding: 6px 12px;
   border: 1px solid var(--border);
@@ -47,8 +52,34 @@
   background: var(--bg);
   color: var(--text);
   font-size: 12px;
+  white-space: nowrap;
 }
-.holiday-collect:focus-visible {
+.holiday-collect {
+  flex-shrink: 0;
+}
+.holiday-effect-select {
+  width: 160px;
+  max-width: 160px;
+  text-overflow: ellipsis;
+}
+@media (max-width: 480px) {
+  .holiday-controls {
+    left: 12px;
+    right: 12px;
+    justify-content: center;
+  }
+  .holiday-collect,
+  .holiday-effect-select {
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+  .holiday-effect-select {
+    max-width: 150px;
+  }
+}
+.holiday-collect:focus-visible,
+.holiday-effect-select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -80,12 +111,17 @@ button.holiday-sticker {
   border-radius: 0;
   background: transparent;
   pointer-events: auto;
-  touch-action: manipulation;
+  touch-action: none;
+  cursor: grab;
   user-select: none;
   transition: none;
 }
 button.holiday-sticker:hover:not(:disabled) {
   background: transparent;
+}
+.holiday-sticker[data-dragging] {
+  cursor: grabbing;
+  z-index: 3;
 }
 .holiday-sticker[data-popped] {
   visibility: hidden;
@@ -323,6 +359,13 @@ button.holiday-sticker:hover:not(:disabled) {
   inset: 0;
   z-index: 2147483647;
   overflow: hidden;
+  pointer-events: none;
+}
+.holiday-gather-glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 

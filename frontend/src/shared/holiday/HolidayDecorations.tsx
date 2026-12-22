@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { animateHolidayStickers } from './holidayMotion';
 import { HolidaySnowfall } from './HolidaySnowfall';
+import { gatherEffects, type GatherEffect } from './holidayGatherEffects';
 import './holiday.css';
 
 const stickers = [
@@ -14,6 +15,7 @@ const stickers = [
 
 export function HolidayDecorations({ shuffleRevision }: { shuffleRevision: number }) {
   const scene = useRef<HTMLDivElement>(null);
+  const [effect, setEffect] = useState<GatherEffect | 'random'>('random');
 
   const motion = useRef<ReturnType<typeof animateHolidayStickers> | null>(null);
 
@@ -34,15 +36,47 @@ export function HolidayDecorations({ shuffleRevision }: { shuffleRevision: numbe
     <>
       <HolidaySnowfall />
       <div className="holiday-season">
-        <button type="button" className="holiday-collect" onClick={() => motion.current?.gather()}>
-          Собрать стикеры
-        </button>
+        <div className="holiday-controls">
+          <select
+            className="holiday-effect-select"
+            aria-label="Эффект сбора стикеров"
+            value={effect}
+            onChange={(event) =>
+              setEffect(
+                gatherEffects.find((entry) => entry.value === event.target.value)?.value ??
+                  'random',
+              )
+            }
+          >
+            <option value="random">Случайный эффект</option>
+            {gatherEffects.map((entry) => (
+              <option value={entry.value} key={entry.value}>
+                {entry.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="holiday-collect"
+            onClick={() => {
+              const selected =
+                effect === 'random'
+                  ? gatherEffects[Math.floor(Math.random() * gatherEffects.length)].value
+                  : effect;
+              motion.current?.gather(selected);
+            }}
+          >
+            Собрать стикеры
+          </button>
+        </div>
         <div className="holiday-message">
           <span className="holiday-eyebrow">МАНДАРИНЫ, ПЛАНЫ И НЕМНОГО ЧУДА</span>
           <p>
             Пусть всё важное сбудется<span aria-hidden="true"> ✳</span>
           </p>
-          <span className="holiday-hint">Двойное нажатие — хлоп! Вернусь через 10 секунд.</span>
+          <span className="holiday-hint">
+            Можно перетаскивать. Двойное нажатие — хлоп! Вернусь через 10 секунд.
+          </span>
         </div>
         <div className="holiday-scene" ref={scene} role="group" aria-label="Новогодние стикеры">
           {stickers.map(({ key, name }, index) => (

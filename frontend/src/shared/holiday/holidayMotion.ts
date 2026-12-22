@@ -1,8 +1,11 @@
 import { renderJellySticker, type JellyPose } from './jellyRenderer';
 import { shuffleHolidayStickers } from './holidayShuffle';
 import { popHolidaySticker } from './holidayPop';
+import { enableHolidayDragging } from './holidayDrag';
+import type { GatherEffect } from './holidayGatherEffects';
 import {
   applyStickerPlacement,
+  moveStickerPlacement,
   randomizeStickerPlacement,
   type StickerPlacement,
 } from './holidayPlacement';
@@ -77,6 +80,7 @@ export function animateHolidayStickers(scene: HTMLElement) {
   }
 
   function updateLayout() {
+    dragging.cancel();
     resetPointer();
     for (const sticker of stickers) {
       if (sticker.placement) applyStickerPlacement(sticker.element, sticker.placement);
@@ -86,6 +90,7 @@ export function animateHolidayStickers(scene: HTMLElement) {
   }
 
   function movePointer(event: PointerEvent) {
+    if (dragging.active()) return;
     if (reducedMotion.matches || shuffling || event.pointerType !== 'mouse') return;
     if (
       event.buttons !== 0 ||
@@ -151,6 +156,7 @@ export function animateHolidayStickers(scene: HTMLElement) {
   function relocate(element: HTMLElement) {
     const sticker = stickers.find((entry) => entry.element === element);
     if (!sticker) return;
+    element.style.removeProperty('width');
     sticker.placement = randomizeStickerPlacement(element, elements);
     resizeSticker(sticker);
     sticker.offsetX = sticker.offsetY = 0;
@@ -228,8 +234,9 @@ export function animateHolidayStickers(scene: HTMLElement) {
     shuffling = false;
   }
 
-  function rearrange(arrange?: () => void) {
+  function rearrange(arrange?: () => void, effect: GatherEffect = 'vortex') {
     if (disposed) return;
+    dragging.cancel();
     stopShuffle();
     resetPointer();
     for (const sticker of stickers) {
@@ -246,6 +253,7 @@ export function animateHolidayStickers(scene: HTMLElement) {
         measure();
       },
       arrange,
+      effect,
     );
     shuffling = cancelShuffle !== undefined;
     measure();
@@ -262,23 +270,24 @@ export function animateHolidayStickers(scene: HTMLElement) {
     });
   }
 
-  function gather() {
-    if (scene.dataset.gathered && !elements.some((element) => element.dataset.scattered)) return;
+  function gather(effect: GatherEffect = 'vortex') {
     rearrange(() => {
       scene.dataset.gathered = 'true';
       for (const element of elements) {
         delete element.dataset.scattered;
         element.style.removeProperty('--holiday-x');
         element.style.removeProperty('--holiday-y');
+        element.style.removeProperty('width');
       }
       for (const sticker of stickers) {
         sticker.placement = null;
         resizeSticker(sticker);
       }
-    });
+    }, effect);
   }
 
   function updatePlayback() {
+    dragging.cancel();
     stopShuffle();
     cancelAnimationFrame(animationFrame);
     animationFrame = 0;
@@ -334,6 +343,33 @@ export function animateHolidayStickers(scene: HTMLElement) {
     }
   }
 
+  const dragging = enableHolidayDragging(scene, {
+    enabled: (element) => !disposed && !shuffling && !pops.has(element),
+    start(element) {
+      lastTap = undefined;
+      resetPointer();
+      const sticker = stickers.find((entry) => entry.element === element);
+      if (!sticker) return;
+      sticker.offsetX = sticker.offsetY = 0;
+      sticker.velocityX = sticker.velocityY = 0;
+      element.style.removeProperty('translate');
+    },
+    move(element, left, top, dx, dy) {
+      const sticker = stickers.find((entry) => entry.element === element);
+      if (!sticker) return;
+      sticker.placement = moveStickerPlacement(element, left, top);
+      sticker.targetX = Math.max(-1, Math.min(1, dx / 30));
+      sticker.targetY = Math.max(-1, Math.min(1, dy / 30));
+      sticker.targetHover = 0.8;
+      measure();
+    },
+    finish(element) {
+      const sticker = stickers.find((entry) => entry.element === element);
+      if (sticker) resetStickerPointer(sticker);
+      measure();
+    },
+  });
+
   scene.addEventListener('dblclick', doubleClick);
   scene.addEventListener('click', keyboardClick);
   scene.addEventListener('pointerup', tap);
@@ -357,6 +393,7 @@ export function animateHolidayStickers(scene: HTMLElement) {
 
   function dispose() {
     disposed = true;
+    dragging.dispose();
     stopShuffle();
     for (const cancel of pops.values()) cancel();
     pops.clear();
@@ -365,6 +402,7 @@ export function animateHolidayStickers(scene: HTMLElement) {
       delete element.dataset.scattered;
       element.style.removeProperty('--holiday-x');
       element.style.removeProperty('--holiday-y');
+      element.style.removeProperty('width');
     }
     scene.removeEventListener('dblclick', doubleClick);
     scene.removeEventListener('click', keyboardClick);
