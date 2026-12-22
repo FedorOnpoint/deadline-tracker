@@ -31,8 +31,8 @@ fi
 
 compose pull postgres backend frontend
 if compose up -d --wait --wait-timeout 180 &&
-  curl --fail --silent --show-error http://127.0.0.1/health &&
-  curl --fail --silent --show-error http://127.0.0.1/api/health; then
+  curl --fail --silent --show-error --resolve 2.27.194.211:443:127.0.0.1 https://2.27.194.211/health &&
+  curl --fail --silent --show-error --resolve 2.27.194.211:443:127.0.0.1 https://2.27.194.211/api/health; then
   if [ -n "$previous" ]; then
     printf '%s\n' "$previous" > previous-release
   fi

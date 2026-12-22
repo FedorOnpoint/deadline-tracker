@@ -8,13 +8,13 @@ x-logging: &logging
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_DB: deadlines
       POSTGRES_USER: deadlines
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres18_data:/var/lib/postgresql
     healthcheck:
       test: [CMD-SHELL, pg_isready -U deadlines -d deadlines]
       interval: 5s
@@ -30,6 +30,7 @@ services:
       ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:?Set ADMIN_INITIAL_PASSWORD}
       MARIA_INITIAL_PASSWORD: ${MARIA_INITIAL_PASSWORD:?Set MARIA_INITIAL_PASSWORD}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      APP_URL: ${APP_URL:-https://2.27.194.211}
       GOMEMLIMIT: 192MiB
     depends_on:
       postgres:
@@ -41,6 +42,11 @@ services:
     image: ghcr.io/fedoronpoint/deadline-tracker-frontend:${IMAGE_TAG:?Set IMAGE_TAG}
     ports:
       - '80:80'
+      - '443:443'
+    volumes:
+      - /opt/deadline-tracker/nginx:/etc/nginx/conf.d:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/lib/deadline-tracker/acme:/var/www/acme:ro
     depends_on:
       backend:
         condition: service_healthy
@@ -48,4 +54,4 @@ services:
     logging: *logging
 
 volumes:
-  postgres_data:
+  postgres18_data:

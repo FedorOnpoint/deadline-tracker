@@ -169,4 +169,4 @@ jobs:
             -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts" \
             "$SSH_USER@$SSH_HOST" "deploy $GITHUB_SHA"
-          curl --fail --silent --show-error "http://$SSH_HOST/api/health"
+          curl --fail --silent --show-error "https://$SSH_HOST/api/health"
