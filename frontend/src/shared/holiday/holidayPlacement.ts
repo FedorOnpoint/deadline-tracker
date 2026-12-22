@@ -17,11 +17,59 @@ function placementBounds(element: HTMLElement) {
   };
 }
 
+function placementPosition(
+  bounds: ReturnType<typeof placementBounds>,
+  placement: StickerPlacement,
+) {
+  const left = bounds.minX + placement.xRatio * (bounds.maxX - bounds.minX);
+  const top = bounds.minY + placement.yRatio * (bounds.maxY - bounds.minY);
+  const centerLeft = document.documentElement.clientWidth * 0.25;
+  const centerRight = document.documentElement.clientWidth * 0.75;
+  const centerTop = window.innerHeight * 0.25;
+  const centerBottom = window.innerHeight * 0.75;
+
+  if (
+    left + bounds.width <= centerLeft ||
+    left >= centerRight ||
+    top + bounds.height <= centerTop ||
+    top >= centerBottom
+  ) {
+    return { left, top };
+  }
+
+  const edges = [
+    { left: centerLeft - bounds.width, top },
+    { left: centerRight, top },
+    { left, top: centerTop - bounds.height },
+    { left, top: centerBottom },
+  ].filter(
+    (position) =>
+      position.left >= bounds.minX &&
+      position.left <= bounds.maxX &&
+      position.top >= bounds.minY &&
+      position.top <= bounds.maxY,
+  );
+
+  // Tiny viewports may not fit the artwork beside the central area.
+  let closest = {
+    left: placement.xRatio < 0.5 ? bounds.minX : bounds.maxX,
+    top: placement.yRatio < 0.5 ? bounds.minY : bounds.maxY,
+  };
+  let shortestDistance = Infinity;
+  for (const edge of edges) {
+    const distance = Math.hypot(edge.left - left, edge.top - top);
+    if (distance < shortestDistance) {
+      closest = edge;
+      shortestDistance = distance;
+    }
+  }
+  return closest;
+}
+
 export function applyStickerPlacement(element: HTMLElement, placement: StickerPlacement) {
   element.dataset.scattered = 'true';
   const bounds = placementBounds(element);
-  const left = bounds.minX + placement.xRatio * (bounds.maxX - bounds.minX);
-  const top = bounds.minY + placement.yRatio * (bounds.maxY - bounds.minY);
+  const { left, top } = placementPosition(bounds, placement);
   element.style.setProperty('--holiday-x', `${left}px`);
   element.style.setProperty('--holiday-y', `${top}px`);
 }
@@ -35,14 +83,13 @@ export function randomizeStickerPlacement(element: HTMLElement, others: HTMLElem
     .map((other) => other.getBoundingClientRect())
     .filter((rect) => rect.width > 0);
   const minimumDistance = Math.hypot(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) * 0.3;
-  let best: StickerPlacement = { xRatio: 0.5, yRatio: 0.5 };
+  let best: StickerPlacement = { xRatio: 0, yRatio: 0 };
   let fewestOverlaps = Infinity;
   let farthestDistance = -Infinity;
 
   for (let attempt = 0; attempt < 48; attempt++) {
     const candidate = { xRatio: Math.random(), yRatio: Math.random() };
-    const left = bounds.minX + candidate.xRatio * (bounds.maxX - bounds.minX);
-    const top = bounds.minY + candidate.yRatio * (bounds.maxY - bounds.minY);
+    const { left, top } = placementPosition(bounds, candidate);
     const right = left + bounds.width;
     const bottom = top + bounds.height;
     const overlaps = occupied.filter(
