@@ -9,6 +9,7 @@ export function shuffleHolidayStickers(
   elements: HTMLElement[],
   motionAllowed: boolean,
   onFinish: () => void,
+  arrange?: () => void,
 ) {
   const before = elements.map((element) => ({
     rect: element.getBoundingClientRect(),
@@ -17,9 +18,13 @@ export function shuffleHolidayStickers(
     ),
     slot: element.dataset.slot!,
   }));
-  elements.forEach((element, index) => {
-    element.dataset.slot = before[before.length - 1 - index].slot;
-  });
+  if (arrange) {
+    arrange();
+  } else {
+    elements.forEach((element, index) => {
+      element.dataset.slot = before[before.length - 1 - index].slot;
+    });
+  }
   if (!motionAllowed) return;
 
   const overlay = document.createElement('div');
